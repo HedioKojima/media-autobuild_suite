@@ -14,6 +14,12 @@ ExternalProject_Add(harfbuzz
         -Dtests=disabled
         -Ddocs=disabled
         -Dutilities=disabled
+        -Dfreetype=disabled
+        -Dzlib=disabled
+        -Draster=disabled
+        -Dvector=disabled
+        -Dgpu=disabled
+        -Dsubset=disabled
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}

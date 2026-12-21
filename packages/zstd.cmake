@@ -14,6 +14,7 @@ ExternalProject_Add(zstd
         -Dlz4=disabled
         -Dlzma=disabled
         -Dzlib=disabled
+        -Dmulti_thread=disabled
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}

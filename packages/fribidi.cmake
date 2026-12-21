@@ -9,6 +9,7 @@ ExternalProject_Add(fribidi
         -Ddocs=false
         -Dbin=false
         -Dtests=false
+        -Ddeprecated=false
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}

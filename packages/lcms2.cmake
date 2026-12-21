@@ -7,6 +7,7 @@ ExternalProject_Add(lcms2
         --native-file=${MESON_NATIVE}
         -Dtests=disabled
         -Djpeg=disabled
+        -Dtiff=disabled
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}

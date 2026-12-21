@@ -38,8 +38,10 @@ ExternalProject_Add(shaderc
                   -DDISABLE_EXCEPTIONS=ON
                   -DENABLE_HLSL=OFF
                   -DSHADERC_ENABLE_HLSL=OFF
+                  -DSHADERC_ENABLE_WERROR_COMPILE=OFF
                   -DSPIRV_TOOLS_LIBRARY_TYPE=STATIC
-    BUILD_COMMAND ${EXEC} ninja
+                  -DSPIRV_WERROR=OFF
+    BUILD_COMMAND ${EXEC} ninja shaderc_combined shaderc_combined-pkg-config
     INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory
               ${MINGW_INSTALL_PREFIX}/include
               ${MINGW_INSTALL_PREFIX}/lib

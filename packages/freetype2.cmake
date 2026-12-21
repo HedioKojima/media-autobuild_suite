@@ -10,6 +10,7 @@ ExternalProject_Add(freetype2
         -Dtests=disabled
         -Dpng=disabled
         -Dbrotli=disabled
+        -Dbzip2=disabled
         -Dzlib=disabled
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install

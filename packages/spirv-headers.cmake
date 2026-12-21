@@ -4,10 +4,9 @@ ExternalProject_Add(spirv-headers
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_TAG main
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
-        ${EP_CMAKE_ARGS}
+    CONFIGURE_COMMAND ""
     BUILD_COMMAND ""
-    INSTALL_COMMAND ${EXEC} ninja install
+    INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
 

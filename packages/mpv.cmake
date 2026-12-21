@@ -23,9 +23,12 @@ ExternalProject_Add(mpv
         -Db_lto_mode=thin
         -Dlibmpv=false
         -Dpdf-build=disabled
+        -Dmanpage-build=disabled
         -Dlua=luajit
         -Dgl=disabled
         -Ddirect3d=disabled
+        -Dcplugins=disabled
+        -Dd3d9-hwaccel=disabled
         -Dwin32-subsystem=console
         -Dwin32-threads=enabled
     BUILD_COMMAND ${EXEC} ninja
