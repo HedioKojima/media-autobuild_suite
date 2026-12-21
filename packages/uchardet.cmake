@@ -9,7 +9,6 @@ ExternalProject_Add(uchardet
         -DBUILD_STATIC=ON
         -DBUILD_BINARY=OFF
         -DTARGET_ARCHITECTURE=${TARGET_CPU_FAMILY}
-        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
             COMMAND ${EXEC} sed -i "s/stdc++/c++/g" ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/uchardet.pc

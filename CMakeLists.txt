@@ -1,15 +1,9 @@
-cmake_minimum_required(VERSION 3.19.0)
+cmake_minimum_required(VERSION 4.0)
 project(mpv-win NONE)
 
 include(ProcessorCount)
 include(ExternalProject)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/custom_steps.cmake)
-
-cmake_policy(SET CMP0097 NEW)
-cmake_policy(SET CMP0114 NEW)
-if(POLICY CMP0135)
-  cmake_policy(SET CMP0135 NEW)
-endif()
 
 if(NOT CMAKE_GENERATOR STREQUAL "Ninja")
     message(WARNING "Generator \"${CMAKE_GENERATOR}\" is unsupported!\nUse Ninja.")

@@ -8,10 +8,6 @@ set(EP_CMAKE_ARGS
     -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_FILE}
     -DCMAKE_INSTALL_PREFIX=${MINGW_INSTALL_PREFIX}
 )
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0")
-    # CMake 4 移除了对 <3.5 的兼容；给尚未更新 minimum required 的上游兜底
-    list(APPEND EP_CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
-endif()
 set(EP_LOG_ARGS LOG_DOWNLOAD 1 LOG_CONFIGURE 1 LOG_BUILD 1 LOG_INSTALL 1)
 
 # curl / openssl / nghttp2 / nghttp3 / ngtcp2 / c-ares / libpsl / brotli 的包定义保留在
