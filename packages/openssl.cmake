@@ -73,4 +73,4 @@ ExternalProject_Add(openssl
     ${EP_LOG_ARGS}
 )
 
-cleanup(openssl install)
+cleanup(openssl)

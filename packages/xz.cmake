@@ -18,4 +18,4 @@ ExternalProject_Add(xz
     ${EP_LOG_ARGS}
 )
 
-cleanup(xz install)
+cleanup(xz)

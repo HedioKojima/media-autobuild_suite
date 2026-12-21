@@ -30,4 +30,4 @@ ExternalProject_Add(libplacebo
 )
 
 force_meson_configure(libplacebo)
-cleanup(libplacebo install)
+cleanup(libplacebo)

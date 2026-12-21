@@ -13,4 +13,4 @@ ExternalProject_Add(brotli
     ${EP_LOG_ARGS}
 )
 
-cleanup(brotli install)
+cleanup(brotli)

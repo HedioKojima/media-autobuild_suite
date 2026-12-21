@@ -17,4 +17,4 @@ ExternalProject_Add(freetype2
 )
 
 force_meson_configure(freetype2)
-cleanup(freetype2 install)
+cleanup(freetype2)

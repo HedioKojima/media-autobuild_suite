@@ -14,4 +14,4 @@ ExternalProject_Add(dav1d
 )
 
 force_meson_configure(dav1d)
-cleanup(dav1d install)
+cleanup(dav1d)

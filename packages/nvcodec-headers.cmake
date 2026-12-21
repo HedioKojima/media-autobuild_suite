@@ -11,4 +11,4 @@ ExternalProject_Add(nvcodec-headers
     ${EP_LOG_ARGS}
 )
 
-cleanup(nvcodec-headers install)
+cleanup(nvcodec-headers)

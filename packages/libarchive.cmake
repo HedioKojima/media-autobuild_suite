@@ -30,6 +30,7 @@ ExternalProject_Add(libarchive
         -DENABLE_CNG=ON
         -DENABLE_CAT=OFF
         -DENABLE_TAR=OFF
+        -DENABLE_UNZIP=OFF
         -DENABLE_ACL=OFF
         -DENABLE_WERROR=OFF
         -DBUILD_TESTING=OFF
@@ -41,4 +42,4 @@ ExternalProject_Add(libarchive
     ${EP_LOG_ARGS}
 )
 
-cleanup(libarchive install)
+cleanup(libarchive)

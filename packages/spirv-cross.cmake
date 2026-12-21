@@ -17,11 +17,13 @@ ExternalProject_Add(spirv-cross
         -DSPIRV_CROSS_ENABLE_UTIL=OFF
         -DSPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS=ON
     BUILD_COMMAND ${EXEC} ninja
-          COMMAND ${EXEC} llvm-lib /out:libspirv-cross-c.a libspirv-cross-{c,core,glsl,hlsl}.a
+          COMMAND ${EXEC} llvm-lib /out:libspirv-cross-all.a
+                  libspirv-cross-c.a libspirv-cross-core.a libspirv-cross-glsl.a libspirv-cross-hlsl.a
+          COMMAND ${EXEC} mv -f libspirv-cross-all.a libspirv-cross-c.a
     INSTALL_COMMAND ${EXEC} ninja install
             COMMAND ${CMAKE_COMMAND} -E copy ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/spirv-cross-c.pc
                                                        ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/spirv-cross-c-shared.pc
     ${EP_LOG_ARGS}
 )
 
-cleanup(spirv-cross install)
+cleanup(spirv-cross)

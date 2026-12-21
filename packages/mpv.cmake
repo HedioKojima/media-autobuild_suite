@@ -41,4 +41,4 @@ ExternalProject_Add_Step(mpv copy-binary
 )
 
 force_meson_configure(mpv)
-cleanup(mpv copy-binary)
+cleanup(mpv)

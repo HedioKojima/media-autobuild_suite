@@ -27,4 +27,4 @@ ExternalProject_Add(libass
 )
 
 force_meson_configure(libass)
-cleanup(libass install)
+cleanup(libass)

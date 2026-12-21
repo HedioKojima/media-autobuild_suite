@@ -17,4 +17,4 @@ ExternalProject_Add(nghttp3
     ${EP_LOG_ARGS}
 )
 
-cleanup(nghttp3 install)
+cleanup(nghttp3)

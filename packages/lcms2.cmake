@@ -13,4 +13,4 @@ ExternalProject_Add(lcms2
 )
 
 force_meson_configure(lcms2)
-cleanup(lcms2 install)
+cleanup(lcms2)

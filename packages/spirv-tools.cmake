@@ -11,4 +11,4 @@ ExternalProject_Add(spirv-tools
     ${EP_LOG_ARGS}
 )
 
-cleanup(spirv-tools install)
+cleanup(spirv-tools)

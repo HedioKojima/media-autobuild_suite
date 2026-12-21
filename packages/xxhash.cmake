@@ -15,4 +15,4 @@ ExternalProject_Add(xxhash
     ${EP_LOG_ARGS}
 )
 
-cleanup(xxhash install)
+cleanup(xxhash)

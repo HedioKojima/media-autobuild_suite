@@ -1,6 +1,6 @@
 # mpv for Windows x64 (MSYS2 clang64, static)
 
-自包含的 mpv 构建仓库：用 CMake ExternalProject 驱动 27 个上游包，在本机
+自包含的 mpv 构建仓库：用 CMake ExternalProject 驱动 26 个上游包，在本机
 **MSYS2 clang64** 环境里原生编译，产出单个静态 `mpv.exe`（无 DLL 依赖）。
 
 结构参考 [HedioKojima/mpv-win](https://github.com/HedioKojima/mpv-win)
@@ -35,10 +35,14 @@ MIT，见 `LICENSE`），差别在于**工具链层整体换掉**：
 - **按变更包定向重建**：只有发生变化的包、以及依赖它的下游（一直推到 mpv）会清掉
   configure/build/install 等 stamp 重新编译，其余包的构建结果原样复用——不再因为
   一个库更新就把整个 `build/` 删掉重来。
-- build 缓存 key = 编译器版本 + 构建文件哈希 + **源码指纹**（所有仓库 HEAD 拼起来的
-  sha256 前 12 位），所以"缓存命中"和"源码状态"严格对应；源码真变了才会写新的一份缓存。
-- 源码缓存只在未命中时保存一份冷启动快照（命中时只做增量 fetch，几十秒），
-  避免每次运行都上传 600MB+ 把 build 缓存挤出配额。
+- build 缓存 key = 工具链指纹（clang + cmake/ninja/meson/ccache/llvm-ar 版本哈希）+
+  配置指纹（包含 `packages/CMakeLists.txt` 等全部构建输入）+ **源码指纹**（由
+  `scripts/source-rev.sh` 对所有仓库的「包名 HEAD」排序后取 sha256 前 12 位）。
+  恢复出来的 `build/` 还会用 `build/.source-rev` 和 `build/.config-hash` 二次校验，
+  不一致直接丢弃重来；源码真变了才会写新的一份缓存。
+- 源码缓存按源码指纹保存快照（源码没变时不重复上传），下一次恢复后只做增量 fetch。
+  源码缓存和构建缓存都只在 Build + Smoke test + 静态链接检查全部通过后才保存，
+  构建失败不会把半成品或旧源码对应的产物写进缓存。
 - 手动触发时勾 `fullclean` = 清掉所有包的 stamp（含 download），从头完整编译。
 - 所有自编库都装在 `build/prefix` 下（不再装进 MSYS2 的 clang64 根目录）：runner 每次
   都是全新的，系统前缀留不住，装在那里等于每次都丢，恢复回来的 build 树会因为找不到
@@ -72,16 +76,20 @@ toolchain.cmake.in         原生 clang64 工具链（clang/clang++、llvm-windr
 meson_native.ini.in        meson 原生文件（static、prefer_static、ccache、c_args/c_link_args）
 exec.in                    每个包的执行包装：PATH、PKG_CONFIG_LIBDIR、AR/NM/RANLIB/STRIP、CC/CXX
 cmake/custom_steps.cmake   cleanup / force_meson_configure 等 ExternalProject 扩展
+scripts/source-rev.sh      统一的源码指纹计算脚本（工作流与缓存 key 共用同一算法）
+scripts/gen-libunibreak-pc.sh  从上游 configure.ac 读取版本号生成 libunibreak.pc
 （不再引入第三方补丁：直接用 CMake 自带 ExternalProject + 标准 GIT_SHALLOW）
-packages/CMakeLists.txt    包清单与 download/fullclean 聚合目标
+packages/CMakeLists.txt    包清单、download/fullclean 聚合目标，并导出 build/package-deps.txt
 packages/*.cmake           每个包一个定义（git 源、configure、build、install；公共 cmake 参数用 ${EP_CMAKE_ARGS}）
 ```
 
 ## 依赖与取舍
 
-包集合与参考仓库一致：`xz zlib zstd brotli lcms2 libiconv nvcodec-headers luajit fribidi
-freetype2 harfbuzz libunibreak libass xxhash dav1d libarchive spirv-headers spirv-tools
-spirv-cross glslang vulkan-header shaderc fast_float libplacebo ffmpeg mpv`。
+包集合与参考仓库基本一致（移除了当前没有消费者的 `brotli`，配置文件仍保留在
+`packages/` 下供以后启用 curl 时使用）：`xz uchardet zlib zstd lcms2 libiconv
+nvcodec-headers luajit fribidi freetype2 harfbuzz libunibreak libass xxhash dav1d
+libarchive spirv-headers spirv-tools spirv-cross glslang vulkan-header shaderc
+fast_float libplacebo ffmpeg mpv`。
 
 - FFmpeg 沿用参考仓库的极简配置：只留原生解码器、`d3d11va`+`nvdec` 硬解、`libdav1d`，
   关掉 doc/programs/大部分编码器。mkv/mp4 由 mpv 自己的 demuxer 处理，不依赖 FFmpeg 的 matroska demuxer。

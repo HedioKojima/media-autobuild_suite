@@ -22,4 +22,4 @@ ExternalProject_Add(harfbuzz
 )
 
 force_meson_configure(harfbuzz)
-cleanup(harfbuzz install)
+cleanup(harfbuzz)

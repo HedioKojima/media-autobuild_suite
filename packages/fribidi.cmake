@@ -15,4 +15,4 @@ ExternalProject_Add(fribidi
 )
 
 force_meson_configure(fribidi)
-cleanup(fribidi install)
+cleanup(fribidi)

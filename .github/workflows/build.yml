@@ -14,6 +14,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -22,15 +25,19 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 300
+    outputs:
+      rev: ${{ steps.srcfinal.outputs.rev }}
     defaults:
       run:
         shell: msys2 {0}
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup MSYS2 (clang64)
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: CLANG64
           update: true
@@ -59,83 +66,94 @@ jobs:
       - name: Toolchain info
         id: tool
         run: |
-          echo "cc=$(clang --version | head -1 | tr -c 'A-Za-z0-9._-' '-')" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+          command -v clang clang++ llvm-ar llvm-strip cmake ninja meson ccache pkgconf || true
+          clang_ver=$(clang --version | sed -n '1s/.*version \([^ ]*\).*/\1/p' | tr -d '\r')
+          [ -n "$clang_ver" ] || clang_ver=unknown
+          tool_hash=$( { clang --version | sed -n '1p'
+              cmake --version | sed -n '1p'
+              ninja --version
+              meson --version
+              ccache --version | sed -n '1p'
+              llvm-ar --version | sed -n '1p'
+              pkgconf --version; } | tr -d '\r' | sha256sum | cut -c1-10)
+          echo "cc=clang-${clang_ver}-${tool_hash}" >> "$(cygpath -u "$GITHUB_OUTPUT")"
 
       - name: Restore source cache
         id: srccache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src_packages
           # 主 key 故意写成不存在的名字：源码快照是滚动更新的（key 带 rev），
-          # 必须让 restore-keys 去挑"最新那份"。如果这里写一个会命中的主 key，
-          # GitHub 会直接用那份旧快照，永远走不到 restore-keys。
+          # 必须让 restore-keys 去挑最新那份。
           key: clang64-src-latest
           restore-keys: |
             clang64-src-
 
       - name: Source revision
         id: rev0
-        # build 缓存 key 必须绑定源码状态，否则源码更新后的产物会写回旧 key，
-        # 下一次又把旧构建目录复活。这里先把当前 src_packages 的 HEAD 拼成指纹。
+        # 恢复出来的源码目录的指纹（Download 之前）。与 Update sources / Finalize 使用同一个脚本。
         run: |
-          if [ -z "$(find src_packages -maxdepth 2 -name .git -type d -print -quit 2>/dev/null)" ]; then
-            echo "rev=cold" >> "$(cygpath -u "$GITHUB_OUTPUT")"
-          else
-            rev=$(find src_packages -maxdepth 2 -name .git -type d 2>/dev/null \
-                  | while read -r g; do git -C "$(dirname "$g")" rev-parse HEAD; done \
-                  | sort | sha256sum | cut -c1-12)
-            echo "rev=$rev" >> "$(cygpath -u "$GITHUB_OUTPUT")"
-          fi
+          echo "rev=$(bash scripts/source-rev.sh)" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+
+      - name: Config fingerprint
+        id: cfg
+        run: |
+          cfg_hash=$( { cat CMakeLists.txt packages/CMakeLists.txt packages/*.cmake \
+            toolchain.cmake.in meson_native.ini.in exec.in ccache_conf.in \
+            cmake/*.cmake scripts/gen-libunibreak-pc.sh; echo fp-v3; } | sha256sum | cut -c1-16)
+          echo "hash=$cfg_hash" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+          echo "cfg_hash=$cfg_hash"
 
       - name: Restore build cache
         id: buildcache
-        uses: actions/cache/restore@v4
+        if: steps.rev0.outputs.rev != 'cold'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             build
             !build/mpv
-          key: clang64-build-${{ steps.tool.outputs.cc }}-${{ hashFiles('packages/*.cmake','CMakeLists.txt','toolchain.cmake.in','meson_native.ini.in','exec.in','cmake/*.cmake') }}-${{ steps.rev0.outputs.rev }}
+          key: clang64-build-${{ steps.tool.outputs.cc }}-${{ steps.cfg.outputs.hash }}-${{ steps.rev0.outputs.rev }}
           restore-keys: |
-            clang64-build-${{ steps.tool.outputs.cc }}-
+            clang64-build-${{ steps.tool.outputs.cc }}-${{ steps.cfg.outputs.hash }}-
+
+      - name: Configure
+        env:
+          CFG_HASH: ${{ steps.cfg.outputs.hash }}
+          REV0: ${{ steps.rev0.outputs.rev }}
+        run: |
+          # 配置指纹、源码指纹都必须与恢复出来的 build 目录一致，否则直接丢弃重来。
+          if [ -d build ]; then
+            if [ ! -f build/.config-hash ] || [ "$(cat build/.config-hash)" != "$CFG_HASH" ]; then
+              echo "构建配置指纹不匹配或缺失，丢弃 build 目录"
+              rm -rf build
+            elif [ ! -f build/.source-rev ] || [ "$(cat build/.source-rev)" != "$REV0" ]; then
+              echo "build 对应的源码状态（$(cat build/.source-rev 2>/dev/null || echo 无)）与当前恢复的源码（$REV0）不一致，丢弃 build 目录"
+              rm -rf build
+            elif [ ! -d build/prefix/lib/pkgconfig ]; then
+              echo "build 缓存缺少安装前缀，丢弃 build 目录做一次完整构建"
+              rm -rf build
+            fi
+          fi
+          mkdir -p build
+          echo "$CFG_HASH" > build/.config-hash
+
+          cmake -G Ninja -B build -S . \
+            -DSINGLE_SOURCE_LOCATION="$(cygpath -m "$PWD/src_packages")" \
+            -DENABLE_CCACHE=ON
+
+          if [ ! -s build/package-deps.txt ]; then
+            echo "::error::CMake 没有导出 build/package-deps.txt"
+            exit 1
+          fi
+          cat build/package-deps.txt
 
       - name: Update sources
         id: src
-        env:
-          REV0: ${{ steps.rev0.outputs.rev }}
         run: |
-          # 1) 从包定义生成 pkg -> deps 表（依赖块格式统一：DEPENDS 之后每行一个包名），
-          #    只保留 packages/CMakeLists.txt 里真正启用的包（curl 等保留但不参与构建）
-          enabled=$(awk '
-            /^list\(APPEND ep/ { f = 1; next }
-            f && /^\)/ { f = 0 }
-            f && /^    [a-z0-9_-]+$/ { print $1 }
-          ' packages/CMakeLists.txt)
-          [ -n "$enabled" ] || { echo "::error::无法解析启用包列表"; exit 1; }
-
-          awk '
-            FNR == 1 { in_deps = 0 }
-            /^ExternalProject_Add\(/ {
-              name = $0; sub(/^ExternalProject_Add\(/, "", name); sub(/[ \t].*/, "", name)
-              in_deps = 0; next
-            }
-            /^    DEPENDS$/ { in_deps = 1; next }
-            in_deps && /^        / {
-              line = $0; sub(/#.*/, "", line); gsub(/[ \t]/, "", line)
-              if (line != "") print name, line
-              next
-            }
-            in_deps && !/^        / { in_deps = 0 }
-          ' packages/*.cmake \
-            | awk -v list="$enabled" 'BEGIN { n = split(list, a, " "); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ok[$1] { print }' \
-            > /tmp/package-deps.txt
-          if [ ! -s /tmp/package-deps.txt ]; then
-            echo "::error::无法解析 packages/*.cmake 的 DEPENDS，中止"; exit 1
-          fi
-
-          # 2) 每个 git 源码 fetch + reset 到远端，记录变化的包
+          # 1) 每个已存在的 git 源码 fetch + reset 到远端，记录变化的包；失败直接中止，
+          #    不静默保留旧源码继续构建。
           changed=0
           changed_pkgs=""
-          heads=""
           for d in src_packages/*/; do
             [ -d "$d/.git" ] || continue
             name=$(basename "$d")
@@ -144,33 +162,37 @@ jobs:
             if [ "$ref" = "HEAD" ]; then
               # tag 浅克隆（比如 luajit v2.1）：跟随同名 tag
               tag=$(git -C "$d" describe --tags --exact-match 2>/dev/null || true)
-              [ -n "$tag" ] || { heads="$heads$old"; continue; }
-              git -C "$d" fetch -q --depth 1 --force origin "refs/tags/$tag:refs/tags/$tag" || { echo "fetch failed: $name"; heads="$heads$old"; continue; }
-              git -C "$d" reset -q --hard "refs/tags/$tag" || continue
+              [ -n "$tag" ] || { echo "::error::detached HEAD without tag: $name"; exit 1; }
+              git -C "$d" fetch -q --depth 1 --force origin "+refs/tags/$tag:refs/tags/$tag" \
+                || { echo "::error::fetch failed: $name"; exit 1; }
+              new=$(git -C "$d" rev-parse "refs/tags/$tag^{commit}")
             else
-              git -C "$d" fetch -q --depth 1 --force origin "$ref" || { echo "fetch failed: $name"; heads="$heads$old"; continue; }
-              git -C "$d" reset -q --hard FETCH_HEAD || continue
+              git -C "$d" fetch -q --depth 1 --force origin "+refs/heads/$ref:refs/remotes/origin/$ref" \
+                || { echo "::error::fetch failed: $name"; exit 1; }
+              new=$(git -C "$d" rev-parse "refs/remotes/origin/$ref")
             fi
+            git -C "$d" reset -q --hard "$new" \
+              || { echo "::error::reset failed: $name"; exit 1; }
             new=$(git -C "$d" rev-parse HEAD)
-            heads="$heads$new"
             if [ "$old" != "$new" ]; then
               echo "::notice title=source updated::$name ${old:0:8} -> ${new:0:8}"
               changed=1
               changed_pkgs="$changed_pkgs $name"
             fi
           done
-          rev=$(printf '%s' "$heads" | sha256sum | cut -c1-12)
 
-          # 3) 变更包 + 所有下游依赖者（含 mpv）：只重建这一小撮，而不是整个 build
+          # 2) 变更包 + 所有下游依赖者（含 mpv）：只重建这一小撮。
+          #    依赖表由 CMake 从目标的 _EP_DEPENDS 生成，不再依赖文本格式。
+          [ -s build/package-deps.txt ] || { echo "::error::build/package-deps.txt 缺失"; exit 1; }
           declare -A deps
-          while read -r p q; do deps[$p]="${deps[$p]} $q"; done < /tmp/package-deps.txt
+          while read -r p q; do deps[$p]="${deps[$p]:-} $q"; done < build/package-deps.txt
           set_pkgs="$changed_pkgs"
           if [ "$changed" = "1" ]; then
             while :; do
               added=""
               for p in "${!deps[@]}"; do
                 case " $set_pkgs " in *" $p "*) continue ;; esac
-                for q in ${deps[$p]}; do
+                for q in ${deps[$p]:-}; do
                   case " $set_pkgs " in *" $q "*) added="$added $p"; break ;; esac
                 done
               done
@@ -178,96 +200,39 @@ jobs:
               set_pkgs="$set_pkgs $added"
             done
           fi
-          set_pkgs=$(echo $set_pkgs | tr ' ' '\n' | sort -u | tr '\n' ' ')
-
-          # 4) 源码缓存没命中：刚恢复的 build 属于未知源码状态，直接丢掉
-          if [ "$REV0" = "cold" ] || [ -z "$REV0" ]; then
-            if [ -d build ]; then
-              echo "源码缓存未命中，丢弃恢复出来的旧 build 目录"
-              rm -rf build
-            fi
-            changed=1
-          fi
-
-          # 安装前缀在 build/prefix（跟着缓存走）。它不存在说明缓存里没有安装产物
-          # （首次切到这里、或缓存不完整）：stamp 与产物已经对不上，逐包补救只会踩
-          # BUILD_IN_SOURCE 包（产物在源码目录里、不随缓存走）这类坑，直接丢 build
-          # 做一次完整构建最省心。源码目录保留，download 步会跳过重新克隆。
-          if [ ! -d build/prefix/lib/pkgconfig ]; then
-            echo "安装前缀为空，丢弃 build 目录做一次完整构建"
-            rm -rf build
-          fi
+          set_pkgs=$(echo $set_pkgs | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
 
           echo "changed=$changed" >> "$(cygpath -u "$GITHUB_OUTPUT")"
           echo "pkgs=$set_pkgs" >> "$(cygpath -u "$GITHUB_OUTPUT")"
-          echo "rev=$rev" >> "$(cygpath -u "$GITHUB_OUTPUT")"
           echo "本轮变更包：${set_pkgs:-无}"
 
-      - name: Configure
-        run: |
-          # 其余参数走 CMakeLists.txt 的默认值（GCC_ARCH=x86-64-v3 等），只在这里指定
-          # 必须由环境提供的东西，避免同一个值在 workflow 和 CMake 里各写一份。
-          # 构建配置指纹：packages/*.cmake、工具链、meson native 文件变了，缓存里恢复
-          # 出来的 stamp 仍然存在，新参数不会生效。这里发现指纹不一致就直接丢 build。
-          # 末尾的 fp-v1 是常量盐：以后要强制让大家重编时，改一下它就行。
-          cfg_hash=$( { cat CMakeLists.txt packages/*.cmake toolchain.cmake.in \
-            meson_native.ini.in exec.in cmake/*.cmake; echo fp-v2; } | sha256sum | cut -c1-16)
-          if [ -d build ]; then
-            if [ ! -f build/.config-hash ]; then
-              echo "build 里没有配置指纹（旧缓存），丢弃 build 目录"
-              rm -rf build
-            elif [ "$(cat build/.config-hash)" != "$cfg_hash" ]; then
-              echo "构建配置变化（$(cat build/.config-hash) -> $cfg_hash），丢弃 build 目录"
-              rm -rf build
-            fi
-          fi
-          mkdir -p build
-          echo "$cfg_hash" > build/.config-hash
-
-          cmake -G Ninja -B build -S . \
-            -DSINGLE_SOURCE_LOCATION="$(cygpath -m "$PWD/src_packages")" \
-            -DENABLE_CCACHE=ON
-
       - name: Download sources
-        id: download
         run: |
           set -o pipefail
-          : > dl.log
-          timeout -k 10 1800 ninja -C build -k 0 download > dl.log 2>&1 &
-          pid=$!
-          start=$(date +%s)
-          while kill -0 "$pid" 2>/dev/null; do
-            repos=$(find src_packages -maxdepth 2 -name .git -type d 2>/dev/null | wc -l | tr -d ' ')
-            echo "---- $(date -u +%H:%M:%S) repos=${repos} elapsed=$(( ($(date +%s)-start)/60 ))min | $(tail -n 1 dl.log | tr -d '\r' | cut -c1-120)"
-            sleep 30
-          done
-          wait "$pid"; rc=$?
-          echo "==== download finished rc=$rc ===="
-          if [ "$rc" != "0" ]; then
-            grep -iE "FAILED|error|fatal|fails" dl.log | tail -n 40 || true
-            tail -n 25 dl.log
-          fi
-          exit $rc
+          timeout -k 10 1800 ninja -C build -k 0 download 2>&1 | tee dl.log
 
-      - name: Save source cache
-        # 每次 run 都把源码树按"当前版本"存一份（key 里带 rev）：
-        #   - 版本没动时 key 已存在，cache/save 直接跳过，不产生上传；
-        #   - 版本动了才写新 entry（约 650MB），旧 entry 由 GitHub 按 LRU 淘汰。
-        # 这样下一次 run 恢复出来的源码就是"上次构建完的状态"，rev0 与 build 缓存的
-        # key 对得上，缓存命中即增量；否则源码永远退回旧快照，每隔一次就把同一批
-        # 包重新 fetch + 重编一遍。
-        if: success()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: src_packages
-          key: clang64-src-${{ hashFiles('packages/*.cmake') }}-${{ steps.src.outputs.rev }}
+      - name: Finalize source state
+        id: srcfinal
+        env:
+          REV0: ${{ steps.rev0.outputs.rev }}
+        run: |
+          rev=$(bash scripts/source-rev.sh)
+          if [ "$rev" = "cold" ]; then
+            echo "::error::源码目录为空，下载没有成功"
+            exit 1
+          fi
+          changed=false
+          if [ "$REV0" != "$rev" ]; then changed=true; fi
+          echo "rev=$rev" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+          echo "changed=$changed" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+          echo "源码指纹: rev0=$REV0 rev=$rev changed=$changed"
 
       - name: Build mpv
         env:
+          FULLCLEAN: ${{ inputs.fullclean == true }}
           PKGS: ${{ steps.src.outputs.pkgs }}
         run: |
-          if [ "${{ inputs.fullclean == true }}" = "true" ]; then
+          if [ "$FULLCLEAN" = "true" ]; then
             echo "fullclean：清掉所有包的 stamp（含 download），从头编译"
             ninja -C build package-fullclean
           fi
@@ -289,16 +254,6 @@ jobs:
           # 而 mpv 的 INSTALL_COMMAND 是空的，不手动 strip 就会把符号带进发布包。
           llvm-strip --strip-all build/mpv/mpv.exe
           ls -l build/mpv/mpv.exe
-
-      - name: Save build cache
-        # 源码变了（rev 变化）就存一份新 key；命中原 key 时无需重复上传
-        if: success() && steps.buildcache.outputs.cache-hit != 'true' || success() && steps.src.outputs.changed == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            build
-            !build/mpv
-          key: clang64-build-${{ steps.tool.outputs.cc }}-${{ hashFiles('packages/*.cmake','CMakeLists.txt','toolchain.cmake.in','meson_native.ini.in','exec.in','cmake/*.cmake') }}-${{ steps.src.outputs.rev }}
 
       - name: Smoke test
         run: |
@@ -323,11 +278,45 @@ jobs:
           fi
           echo "OK: 只依赖系统 DLL"
 
+      - name: Record verified source state
+        run: echo "${{ steps.srcfinal.outputs.rev }}" > build/.source-rev
+
+      # 两个缓存都只在构建 + smoke + 静态检查全部通过后才保存，失败不会污染缓存。
+      - name: Save source cache
+        if: success() && steps.srccache.outputs.cache-matched-key != format('clang64-src-{0}', steps.srcfinal.outputs.rev)
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src_packages
+          key: clang64-src-${{ steps.srcfinal.outputs.rev }}
+
+      - name: Save build cache
+        if: success() && steps.buildcache.outputs.cache-matched-key != format('clang64-build-{0}-{1}-{2}', steps.tool.outputs.cc, steps.cfg.outputs.hash, steps.srcfinal.outputs.rev)
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build
+            !build/mpv
+          key: clang64-build-${{ steps.tool.outputs.cc }}-${{ steps.cfg.outputs.hash }}-${{ steps.srcfinal.outputs.rev }}
+
       - name: Package
         run: |
+          rm -rf release
           mkdir -p release/mpv
           cp build/mpv/mpv.exe release/mpv/
-          ls -lh release/mpv/mpv.exe
+          {
+            echo "mpv-win (MSYS2 clang64, static)"
+            echo "workflow_run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "source_rev=${{ steps.srcfinal.outputs.rev }}"
+            echo "toolchain=${{ steps.tool.outputs.cc }}"
+            echo "clang=$(clang --version | sed -n '1p' | tr -d '\r')"
+            for d in src_packages/*/; do
+              [ -d "$d/.git" ] || continue
+              printf '%s %s\n' "$(basename "$d")" "$(git -C "$d" rev-parse HEAD)"
+            done | sort
+          } > release/mpv/versions.txt
+          ls -lh release/mpv/
           stamp=$(date -u +%Y%m%d_%H%M)
           cd release
           # -mx=7 和 -mx=9 对 exe 的体积差别很小，但快很多；-mmt=on 吃满核心
@@ -344,26 +333,42 @@ jobs:
 
       - name: Upload build logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-logs
           path: logs.tar.gz
           if-no-files-found: ignore
 
       - name: Upload mpv
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.MPV_ARCHIVE }}
           path: release/${{ env.MPV_ARCHIVE }}
           if-no-files-found: error
 
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release == true }}
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mpv-x64-clang64-*.7z
+          path: release
+          merge-multiple: true
+
       - name: Publish rolling release
-        if: ${{ inputs.release == true }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          $archive = Get-ChildItem -Path release -Recurse -Filter 'mpv-x64-clang64-*.7z' | Select-Object -First 1
+          if (-not $archive) { throw 'No mpv archive was downloaded from the build job' }
           gh release delete mpv-win-clang64 --cleanup-tag --yes 2>$null
-          $notes = "Automated build of mpv.exe (static, MSYS2 clang64).`n`n- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          $notes = "Automated build of mpv.exe (static, MSYS2 clang64).`n`n- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n- Source revision: ${{ needs.build.outputs.rev }}"
           $notes | Out-File -Encoding utf8 notes.md
-          gh release create mpv-win-clang64 --title "mpv (clang64)" --notes-file notes.md "release/${{ env.MPV_ARCHIVE }}"
+          gh release create mpv-win-clang64 --title "mpv (clang64)" --notes-file notes.md $archive.FullName

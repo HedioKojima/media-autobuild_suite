@@ -12,4 +12,4 @@ ExternalProject_Add(spirv-headers
     ${EP_LOG_ARGS}
 )
 
-cleanup(spirv-headers install)
+cleanup(spirv-headers)

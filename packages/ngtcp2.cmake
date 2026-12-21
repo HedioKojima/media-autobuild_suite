@@ -20,10 +20,10 @@ ExternalProject_Add(ngtcp2
         -DENABLE_SHARED_LIB=OFF
         -DENABLE_STATIC_LIB=ON
         -DENABLE_WOLFSSL=OFF
-        "-DCMAKE_EXE_LINKER_FLAGS='-lbrotlicommon -lbrotlidec -lbrotlienc -lz -lzstd'"
+        "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlicommon -lbrotlidec -lbrotlienc -lz -lzstd"
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
 
-cleanup(ngtcp2 install)
+cleanup(ngtcp2)

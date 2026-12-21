@@ -1,11 +1,10 @@
-ExternalProject_ADD(libpsl
+ExternalProject_Add(libpsl
     GIT_REPOSITORY https://github.com/rockdaboot/libpsl.git
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ""
-    COMMAND ${EXEC} echo > <SOURCE_DIR>/tools/meson.build
-    COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${CMAKE_COMMAND} -E touch <SOURCE_DIR>/tools/meson.build
+                COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Druntime=no
         -Dtests=false
@@ -15,4 +14,4 @@ ExternalProject_ADD(libpsl
 )
 
 force_meson_configure(libpsl)
-cleanup(libpsl install)
+cleanup(libpsl)

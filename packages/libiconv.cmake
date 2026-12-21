@@ -18,4 +18,4 @@ ExternalProject_Add(libiconv
     ${EP_LOG_ARGS}
 )
 
-cleanup(libiconv install)
+cleanup(libiconv)

@@ -21,4 +21,4 @@ ExternalProject_Add(zstd
 )
 
 force_meson_configure(zstd)
-cleanup(zstd install)
+cleanup(zstd)

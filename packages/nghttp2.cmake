@@ -25,4 +25,4 @@ ExternalProject_Add(nghttp2
     ${EP_LOG_ARGS}
 )
 
-cleanup(nghttp2 install)
+cleanup(nghttp2)

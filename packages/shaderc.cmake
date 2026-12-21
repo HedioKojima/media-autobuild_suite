@@ -13,9 +13,15 @@ ExternalProject_Add(shaderc
     GIT_TAG main
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ""
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/glslang
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/spirv-headers
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/spirv-tools
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_glslang} <SOURCE_DIR>/third_party/glslang
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_spirv-headers} <SOURCE_DIR>/third_party/spirv-headers
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_spirv-tools} <SOURCE_DIR>/third_party/spirv-tools
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/glslang/.git
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/spirv-headers/.git
+              COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/third_party/spirv-tools/.git
               COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
                   ${EP_CMAKE_ARGS}
                   -DBUILD_SHARED_LIBS=OFF
@@ -42,4 +48,4 @@ ExternalProject_Add(shaderc
     ${EP_LOG_ARGS}
 )
 
-cleanup(shaderc install)
+cleanup(shaderc)

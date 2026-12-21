@@ -1,5 +1,5 @@
 #!/bin/bash
-export PATH="$(cygpath -u "@MINGW_INSTALL_PREFIX@")/bin:/usr/bin:$PATH"
+export PATH="$(cygpath -u "@MINGW_INSTALL_PREFIX@")/bin:$PATH"
 export PKG_CONFIG="pkgconf --static"
 export PKG_CONFIG_LIBDIR="$(cygpath -u "@MINGW_INSTALL_PREFIX@")/lib/pkgconfig"
 export CCACHE_DIR="@CCACHE_DIR@"
@@ -19,12 +19,13 @@ export NM=llvm-nm
 export RANLIB=llvm-ranlib
 export STRIP=llvm-strip
 export WINDRES=llvm-windres
-if [ "@ENABLE_CCACHE@" == "ON" ]; then
-    export CC="ccache clang"
-    export CXX="ccache clang++"
-else
-    export CC="clang"
-    export CXX="clang++"
-fi
+export CC="@CC_CMD@"
+export CXX="@CXX_CMD@"
 
-eval "$@"
+# 普通命令按 argv 原样执行（不再 eval，避免重新分词/通配符展开/注入）；
+# 确实需要 shell 语法的调用（重定向、管道、cd &&）显式传 --sh。
+if [ "${1-}" = "--sh" ]; then
+    shift
+    exec bash -c "$1" _ "${@:2}"
+fi
+exec "$@"

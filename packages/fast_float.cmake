@@ -11,4 +11,4 @@ ExternalProject_Add(fast_float
     ${EP_LOG_ARGS}
 )
 
-cleanup(fast_float install)
+cleanup(fast_float)

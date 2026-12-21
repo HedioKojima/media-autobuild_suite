@@ -17,4 +17,4 @@ ExternalProject_Add(zlib
     ${EP_LOG_ARGS}
 )
 
-cleanup(zlib install)
+cleanup(zlib)

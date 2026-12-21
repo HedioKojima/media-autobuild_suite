@@ -12,8 +12,8 @@ ExternalProject_Add(uchardet
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
-            COMMAND ${EXEC} sed -i 's/stdc++/c++/g' ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/uchardet.pc
+            COMMAND ${EXEC} sed -i "s/stdc++/c++/g" ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/uchardet.pc
     ${EP_LOG_ARGS}
 )
 
-cleanup(uchardet install)
+cleanup(uchardet)

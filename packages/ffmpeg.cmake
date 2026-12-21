@@ -12,8 +12,12 @@ ExternalProject_Add(ffmpeg
     CONFIGURE_COMMAND ${EXEC} <SOURCE_DIR>/configure
         --prefix=${MINGW_INSTALL_PREFIX}
         --arch=${TARGET_CPU}
-        --cc=clang
-        --cxx=clang++
+        --cc=${CC_CMD}
+        --cxx=${CXX_CMD}
+        --ar=llvm-ar
+        --nm=llvm-nm
+        --ranlib=llvm-ranlib
+        --strip=llvm-strip
         --target-os=mingw32
         --pkg-config=pkgconf
         --pkg-config-flags=--static
@@ -47,4 +51,4 @@ ExternalProject_Add(ffmpeg
     ${EP_LOG_ARGS}
 )
 
-cleanup(ffmpeg install)
+cleanup(ffmpeg)

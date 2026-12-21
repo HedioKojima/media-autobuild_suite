@@ -71,11 +71,11 @@ ExternalProject_Add(curl
         -DUSE_PROXY_HTTP3=ON
         -DUSE_SSLS_EXPORT=ON
         -DUSE_WIN32_IDN=ON
-        "-DCMAKE_C_FLAGS='-DNGHTTP3_STATICLIB -DNGHTTP2_STATICLIB -DNGTCP2_STATICLIB'"
-        "-DCMAKE_EXE_LINKER_FLAGS='-lbrotlicommon -lbrotlidec -lbrotlienc -lzstd'"
+        "-DCMAKE_C_FLAGS=-DNGHTTP3_STATICLIB -DNGHTTP2_STATICLIB -DNGTCP2_STATICLIB"
+        "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlicommon -lbrotlidec -lbrotlienc -lzstd"
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
 
-cleanup(curl install)
+cleanup(curl)

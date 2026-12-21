@@ -19,4 +19,4 @@ ExternalProject_Add(c-ares
     ${EP_LOG_ARGS}
 )
 
-cleanup(c-ares install)
+cleanup(c-ares)
