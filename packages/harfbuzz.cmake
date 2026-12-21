@@ -1,6 +1,4 @@
 ExternalProject_Add(harfbuzz
-    DEPENDS
-        freetype2
     GIT_REPOSITORY https://github.com/harfbuzz/harfbuzz.git
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_TAG main
