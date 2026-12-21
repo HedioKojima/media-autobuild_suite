@@ -3,7 +3,6 @@ ExternalProject_Add(c-ares
     GIT_REPOSITORY https://github.com/c-ares/c-ares.git
     SOURCE_DIR ${SOURCE_LOCATION}
     UPDATE_COMMAND ""
-    GIT_REMOTE_NAME origin
     GIT_TAG main
     CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
         ${EP_CMAKE_ARGS}

@@ -7,15 +7,13 @@ set(LUAJIT_MAKE_ARGS
     FILE_T=luajit.exe
     "CC=${CC_CMD}"
     "TARGET_AR=llvm-ar rcus"
-    "CFLAGS=-DUNICODE -O3 -ffunction-sections -fdata-sections"
-    "XCFLAGS=-march=${GCC_ARCH}"
+    "CFLAGS=-DUNICODE ${COMMON_OPT_FLAGS_STR}"
     "PREFIX=${MINGW_INSTALL_PREFIX}"
 )
 
 ExternalProject_Add(luajit
     GIT_REPOSITORY https://github.com/LuaJIT/LuaJIT.git
     SOURCE_DIR ${SOURCE_LOCATION}
-    GIT_REMOTE_NAME origin
     GIT_TAG v2.1
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ""

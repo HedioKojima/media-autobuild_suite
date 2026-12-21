@@ -9,7 +9,6 @@ ExternalProject_Add(shaderc
     GIT_SHALLOW TRUE
     GIT_REPOSITORY https://github.com/google/shaderc.git
     SOURCE_DIR ${SOURCE_LOCATION}
-    GIT_REMOTE_NAME origin
     GIT_TAG main
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ""
@@ -41,10 +40,13 @@ ExternalProject_Add(shaderc
                   -DSHADERC_ENABLE_HLSL=OFF
                   -DSPIRV_TOOLS_LIBRARY_TYPE=STATIC
     BUILD_COMMAND ${EXEC} ninja
+    INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory
+              ${MINGW_INSTALL_PREFIX}/include
+              ${MINGW_INSTALL_PREFIX}/lib
+              ${MINGW_INSTALL_PREFIX}/lib/pkgconfig
           COMMAND ${CMAKE_COMMAND} -E copy_directory <SOURCE_DIR>/libshaderc/include/shaderc ${MINGW_INSTALL_PREFIX}/include/shaderc
           COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/libshaderc/libshaderc_combined.a ${MINGW_INSTALL_PREFIX}/lib/libshaderc_combined.a
           COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/shaderc_combined.pc ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/shaderc.pc
-    INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
 

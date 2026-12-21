@@ -3,7 +3,6 @@ ExternalProject_Add(zstd
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
-    GIT_REMOTE_NAME origin
     GIT_TAG dev
     CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>/build/meson
         --native-file=${MESON_NATIVE}

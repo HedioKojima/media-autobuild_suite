@@ -66,6 +66,7 @@ jobs:
       - name: Toolchain info
         id: tool
         run: |
+          set -euo pipefail
           command -v clang clang++ llvm-ar llvm-strip cmake ninja meson ccache pkgconf || true
           clang_ver=$(clang --version | sed -n '1s/.*version \([^ ]*\).*/\1/p' | tr -d '\r')
           [ -n "$clang_ver" ] || clang_ver=unknown
@@ -93,11 +94,13 @@ jobs:
         id: rev0
         # 恢复出来的源码目录的指纹（Download 之前）。与 Update sources / Finalize 使用同一个脚本。
         run: |
+          set -euo pipefail
           echo "rev=$(bash scripts/source-rev.sh)" >> "$(cygpath -u "$GITHUB_OUTPUT")"
 
       - name: Config fingerprint
         id: cfg
         run: |
+          set -euo pipefail
           cfg_hash=$( { cat CMakeLists.txt packages/CMakeLists.txt packages/*.cmake \
             toolchain.cmake.in meson_native.ini.in exec.in ccache_conf.in \
             cmake/*.cmake scripts/gen-libunibreak-pc.sh; echo fp-v3; } | sha256sum | cut -c1-16)
@@ -121,6 +124,7 @@ jobs:
           CFG_HASH: ${{ steps.cfg.outputs.hash }}
           REV0: ${{ steps.rev0.outputs.rev }}
         run: |
+          set -euo pipefail
           # 配置指纹、源码指纹都必须与恢复出来的 build 目录一致，否则直接丢弃重来。
           if [ -d build ]; then
             if [ ! -f build/.config-hash ] || [ "$(cat build/.config-hash)" != "$CFG_HASH" ]; then
@@ -150,13 +154,15 @@ jobs:
       - name: Update sources
         id: src
         run: |
+          set -euo pipefail
           # 1) 每个已存在的 git 源码 fetch + reset 到远端，记录变化的包；失败直接中止，
           #    不静默保留旧源码继续构建。
           changed=0
-          changed_pkgs=""
+          declare -A affected=()
           for d in src_packages/*/; do
             [ -d "$d/.git" ] || continue
-            name=$(basename "$d")
+            name=${d%/}
+            name=${name##*/}
             old=$(git -C "$d" rev-parse HEAD)
             ref=$(git -C "$d" rev-parse --abbrev-ref HEAD)
             if [ "$ref" = "HEAD" ]; then
@@ -177,30 +183,44 @@ jobs:
             if [ "$old" != "$new" ]; then
               echo "::notice title=source updated::$name ${old:0:8} -> ${new:0:8}"
               changed=1
-              changed_pkgs="$changed_pkgs $name"
+              affected[$name]=1
             fi
           done
 
           # 2) 变更包 + 所有下游依赖者（含 mpv）：只重建这一小撮。
           #    依赖表由 CMake 从目标的 _EP_DEPENDS 生成，不再依赖文本格式。
           [ -s build/package-deps.txt ] || { echo "::error::build/package-deps.txt 缺失"; exit 1; }
-          declare -A deps
-          while read -r p q; do deps[$p]="${deps[$p]:-} $q"; done < build/package-deps.txt
-          set_pkgs="$changed_pkgs"
+          declare -A deps=()
+          while read -r p q; do
+            [ -n "${p:-}" ] || continue
+            deps[$p]="${deps[$p]:-} $q"
+          done < build/package-deps.txt
           if [ "$changed" = "1" ]; then
             while :; do
-              added=""
+              added=0
               for p in "${!deps[@]}"; do
-                case " $set_pkgs " in *" $p "*) continue ;; esac
+                if [ -n "${affected[$p]:-}" ]; then
+                  continue
+                fi
                 for q in ${deps[$p]:-}; do
-                  case " $set_pkgs " in *" $q "*) added="$added $p"; break ;; esac
+                  if [ -n "${affected[$q]:-}" ]; then
+                    affected[$p]=1
+                    added=1
+                    break
+                  fi
                 done
               done
-              [ -z "$added" ] && break
-              set_pkgs="$set_pkgs $added"
+              if [ "$added" = "0" ]; then
+                break
+              fi
             done
           fi
-          set_pkgs=$(echo $set_pkgs | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
+
+          set_pkgs=""
+          if [ "${#affected[@]}" -gt 0 ]; then
+            mapfile -t sorted_pkgs < <(printf '%s\n' "${!affected[@]}" | LC_ALL=C sort)
+            set_pkgs="${sorted_pkgs[*]}"
+          fi
 
           echo "changed=$changed" >> "$(cygpath -u "$GITHUB_OUTPUT")"
           echo "pkgs=$set_pkgs" >> "$(cygpath -u "$GITHUB_OUTPUT")"
@@ -208,7 +228,7 @@ jobs:
 
       - name: Download sources
         run: |
-          set -o pipefail
+          set -euo pipefail
           timeout -k 10 1800 ninja -C build -k 0 download 2>&1 | tee dl.log
 
       - name: Finalize source state
@@ -216,6 +236,7 @@ jobs:
         env:
           REV0: ${{ steps.rev0.outputs.rev }}
         run: |
+          set -euo pipefail
           rev=$(bash scripts/source-rev.sh)
           if [ "$rev" = "cold" ]; then
             echo "::error::源码目录为空，下载没有成功"
@@ -232,6 +253,7 @@ jobs:
           FULLCLEAN: ${{ inputs.fullclean == true }}
           PKGS: ${{ steps.src.outputs.pkgs }}
         run: |
+          set -euo pipefail
           if [ "$FULLCLEAN" = "true" ]; then
             echo "fullclean：清掉所有包的 stamp（含 download），从头编译"
             ninja -C build package-fullclean
@@ -257,6 +279,7 @@ jobs:
 
       - name: Smoke test
         run: |
+          set -euo pipefail
           ./build/mpv/mpv.exe --no-config --version
           # 端到端解码：demux -> decode -> filter -> VO(null)，比 --version 更能验证
           # 编译参数（-O3/-march/LTO）没有把功能编坏
@@ -264,6 +287,7 @@ jobs:
 
       - name: Check static linking
         run: |
+          set -euo pipefail
           echo "--- DLL imports of mpv.exe ---"
           imports=$(llvm-objdump -p build/mpv/mpv.exe | awk '/DLL Name/ {print $3}' | sort -u)
           echo "$imports"
@@ -302,6 +326,7 @@ jobs:
 
       - name: Package
         run: |
+          set -euo pipefail
           rm -rf release
           mkdir -p release/mpv
           cp build/mpv/mpv.exe release/mpv/

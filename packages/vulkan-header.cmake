@@ -3,7 +3,6 @@ ExternalProject_Add(vulkan-header
     GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
     SOURCE_DIR ${SOURCE_LOCATION}
     UPDATE_COMMAND ""
-    GIT_REMOTE_NAME origin
     GIT_TAG main
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ""

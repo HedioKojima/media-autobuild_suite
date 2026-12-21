@@ -10,7 +10,6 @@ ExternalProject_Add(libass
     SOURCE_DIR ${SOURCE_LOCATION}
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
-        --buildtype=release
         --native-file=${MESON_NATIVE}
         -Dfontconfig=disabled
         -Ddirectwrite=enabled

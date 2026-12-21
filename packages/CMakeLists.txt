@@ -45,10 +45,12 @@ list(APPEND ep
 foreach(package IN LISTS ep)
     if(NOT "${SINGLE_SOURCE_LOCATION}" STREQUAL "")
         set(SOURCE_LOCATION "${SINGLE_SOURCE_LOCATION}/${package}")
+    else()
+        set(SOURCE_LOCATION "")
     endif()
     include(${CMAKE_CURRENT_SOURCE_DIR}/${package}.cmake)
-    set(SOURCE_LOCATION "")
 endforeach()
+unset(SOURCE_LOCATION)
 
 list(LENGTH ep ep_length)
 message(STATUS "Parsing ${ep_length} packages")
@@ -66,7 +68,7 @@ foreach(package IN LISTS ep)
     endforeach()
 endforeach()
 list(SORT _deps_lines)
-string(REPLACE ";" "\n" _deps_content "${_deps_lines}")
+string(JOIN "\n" _deps_content ${_deps_lines})
 file(WRITE "${CMAKE_BINARY_DIR}/package-deps.txt" "${_deps_content}\n")
 message(STATUS "Exported package dependencies: ${CMAKE_BINARY_DIR}/package-deps.txt")
 
@@ -76,11 +78,8 @@ message(STATUS "Exported package dependencies: ${CMAKE_BINARY_DIR}/package-deps.
 list(TRANSFORM ep APPEND "-download" OUTPUT_VARIABLE download)
 list(TRANSFORM ep APPEND "-fullclean" OUTPUT_VARIABLE fullclean)
 
-add_custom_target(download
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${download}
-)
+add_custom_target(download DEPENDS ${download})
 
-add_custom_target(package-fullclean
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${fullclean}
+add_custom_target(package-fullclean DEPENDS ${fullclean}
     COMMENT "Remove all stamp files, reset git HEAD"
 )

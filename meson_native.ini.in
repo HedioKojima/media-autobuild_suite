@@ -16,7 +16,7 @@ b_ndebug = 'if-release'
 default_library = 'static'
 prefer_static = true
 wrap_mode = 'nofallback'
-c_args = ['-O3', '-march=@GCC_ARCH@', '-ffunction-sections', '-fdata-sections']
-cpp_args = ['-O3', '-march=@GCC_ARCH@', '-ffunction-sections', '-fdata-sections']
-c_link_args = ['-static', '-fuse-ld=lld', '-Wl,--gc-sections']
-cpp_link_args = ['-static', '-fuse-ld=lld', '-Wl,--gc-sections']
+c_args = [@COMMON_OPT_FLAGS_MESON@]
+cpp_args = [@COMMON_OPT_FLAGS_MESON@]
+c_link_args = [@COMMON_LINK_FLAGS_MESON@]
+cpp_link_args = [@COMMON_LINK_FLAGS_MESON@]

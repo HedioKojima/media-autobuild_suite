@@ -3,7 +3,6 @@ ExternalProject_Add(zlib
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
-    GIT_REMOTE_NAME origin
     GIT_TAG develop
     CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
         ${EP_CMAKE_ARGS}

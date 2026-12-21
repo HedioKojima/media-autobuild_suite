@@ -4,7 +4,6 @@ ExternalProject_Add(xxhash
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_TAG dev
     UPDATE_COMMAND ""
-    GIT_REMOTE_NAME origin
     CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>/build/cmake
         ${EP_CMAKE_ARGS}
         -DBUILD_SHARED_LIBS=OFF

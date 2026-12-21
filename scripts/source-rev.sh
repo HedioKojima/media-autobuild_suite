@@ -5,16 +5,15 @@ set -euo pipefail
 
 root=${1:-src_packages}
 shopt -s nullglob
-dirs=("$root"/*/)
-lines=""
-for d in "${dirs[@]}"; do
-    [ -d "$d/.git" ] || continue
-    name=$(basename "$d")
-    head=$(git -C "$d" rev-parse HEAD)
-    lines+="${name} ${head}"$'\n'
-done
-if [ -z "$lines" ]; then
+git_dirs=("$root"/*/.git)
+if [ "${#git_dirs[@]}" -eq 0 ]; then
     echo cold
-else
-    printf '%s' "$lines" | LC_ALL=C sort | sha256sum | cut -c1-12
+    exit 0
 fi
+
+for git_dir in "${git_dirs[@]}"; do
+    dir=${git_dir%/.git}
+    name=${dir##*/}
+    head=$(git -C "$dir" rev-parse HEAD)
+    printf '%s %s\n' "$name" "$head"
+done | LC_ALL=C sort | sha256sum | cut -c1-12

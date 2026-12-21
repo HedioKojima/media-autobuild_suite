@@ -7,7 +7,7 @@ ExternalProject_Add(libiconv
     URL_HASH SHA256=9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab
     DOWNLOAD_DIR ${SOURCE_LOCATION}
     CONFIGURE_COMMAND ${EXEC} ./configure
-        --build=${TARGET_CPU}-w64-mingw32
+        --build=${TARGET_ARCH}
         --prefix=${MINGW_INSTALL_PREFIX}
         --disable-nls
         --disable-shared

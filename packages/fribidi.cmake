@@ -5,7 +5,7 @@ ExternalProject_Add(fribidi
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
-        -Dcpp_args='-DFRIBIDI_LIB_STATIC'
+        -Dcpp_args=-DFRIBIDI_LIB_STATIC
         -Ddocs=false
         -Dbin=false
         -Dtests=false

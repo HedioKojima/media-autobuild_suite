@@ -51,19 +51,17 @@ MIT，见 `LICENSE`），差别在于**工具链层整体换掉**：
 
 ## 构建
 
-本地（MSYS2 CLANG64 shell）：
+本地（MSYS2 CLANG64 shell，CMake >= 4.0）：
 
 ```bash
 cmake -G Ninja -B build -S . \
-  -DMINGW_INSTALL_PREFIX="$(cygpath -m "$MINGW_PREFIX")" \
   -DSINGLE_SOURCE_LOCATION="$(cygpath -m "$PWD/src_packages")" \
   -DGCC_ARCH=x86-64-v3
 ninja -C build download
 ninja -C build mpv
 ```
 
-产物在 `build/mpv/mpv.exe`。`-DGCC_ARCH=znver3` 可以按固定 CPU 优化（参考仓库默认 znver3，
-这里默认 `x86-64-v3` 以保证在别的机器上也能跑）。
+产物在 `build/mpv/mpv.exe`，所有自编依赖安装到 `build/prefix`。`-DGCC_ARCH=znver3` 可以按固定 CPU 优化（参考仓库默认 znver3，这里默认 `x86-64-v3` 以保证在别的机器上也能跑）。
 
 CI：`.github/workflows/build.yml`，push 到 `clang64` 或手动触发（workflow_dispatch）才会构建；
 手动触发可勾 `release` 发布滚动 release，勾 `fullclean` 全量重编。
@@ -71,7 +69,7 @@ CI：`.github/workflows/build.yml`，push 到 `clang64` 或手动触发（workfl
 ## 目录
 
 ```
-CMakeLists.txt             顶层：目标三元组、安装前缀、ccache、生成 toolchain/meson native 文件
+CMakeLists.txt             顶层：目标三元组、统一编译/链接参数、安装前缀、ccache、生成 toolchain/meson native 文件
 toolchain.cmake.in         原生 clang64 工具链（clang/clang++、llvm-windres、-O3 -march、-static）
 meson_native.ini.in        meson 原生文件（static、prefer_static、ccache、c_args/c_link_args）
 exec.in                    每个包的执行包装：PATH、PKG_CONFIG_LIBDIR、AR/NM/RANLIB/STRIP、CC/CXX

@@ -10,13 +10,12 @@ ExternalProject_Add(libunibreak
     GIT_TAG master
     GIT_SHALLOW TRUE
     SOURCE_DIR ${SOURCE_LOCATION}
-    GIT_REMOTE_NAME origin
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${EXEC} make -C <SOURCE_DIR>/src -f Makefile.gcc CFG=Release
             "CC=${CC_CMD}" AR=llvm-ar
-            "CFLAGS=-W -Wall -I. -march=${GCC_ARCH} -ffunction-sections -fdata-sections"
-            "RELFLAGS=-DNDEBUG -O3"
+            "CFLAGS=-W -Wall -I. ${COMMON_OPT_FLAGS_STR}"
+            "RELFLAGS=-DNDEBUG"
     INSTALL_COMMAND ${EXEC} mkdir -p ${MINGW_INSTALL_PREFIX}/lib ${MINGW_INSTALL_PREFIX}/lib/pkgconfig ${MINGW_INSTALL_PREFIX}/include
             COMMAND ${EXEC} cp <SOURCE_DIR>/src/ReleaseDir/libunibreak.a ${MINGW_INSTALL_PREFIX}/lib/
             COMMAND ${EXEC} bash ${PROJECT_SOURCE_DIR}/scripts/gen-libunibreak-pc.sh
