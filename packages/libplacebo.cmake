@@ -23,6 +23,10 @@ ExternalProject_Add(libplacebo
                   -Ddemos=false
                   -Dopengl=disabled
                   -Dvulkan=disabled
+                  -Dd3d11=enabled
+                  -Dshaderc=enabled
+                  -Dlcms=enabled
+                  -Dxxhash=enabled
     BUILD_COMMAND ${EXEC} ninja
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}

@@ -25,6 +25,11 @@ ExternalProject_Add(mpv
         -Dpdf-build=disabled
         -Dmanpage-build=disabled
         -Dlua=luajit
+        -Dlcms2=enabled
+        -Diconv=enabled
+        -Dzlib=enabled
+        -Dshaderc=enabled
+        -Dspirv-cross=enabled
         -Dgl=disabled
         -Ddirect3d=disabled
         -Dcplugins=disabled
