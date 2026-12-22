@@ -24,5 +24,3 @@ ExternalProject_Add(spirv-cross
                                                        ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/spirv-cross-c-shared.pc
     ${EP_LOG_ARGS}
 )
-
-cleanup(spirv-cross)

@@ -3,7 +3,7 @@ ExternalProject_Add(fribidi
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Dcpp_args=-DFRIBIDI_LIB_STATIC
         -Ddocs=false
@@ -14,6 +14,3 @@ ExternalProject_Add(fribidi
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(fribidi)
-cleanup(fribidi)

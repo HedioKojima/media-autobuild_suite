@@ -3,7 +3,6 @@ project(mpv-win NONE)
 
 include(ProcessorCount)
 include(ExternalProject)
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/custom_steps.cmake)
 
 if(NOT CMAKE_GENERATOR STREQUAL "Ninja")
     message(WARNING "Generator \"${CMAKE_GENERATOR}\" is unsupported!\nUse Ninja.")
@@ -46,7 +45,8 @@ set(MINGW_INSTALL_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/prefix" CACHE STRING "Inst
 set(SINGLE_SOURCE_LOCATION "" CACHE STRING "Repository or tarball stored path")
 
 option(ENABLE_CCACHE "Enable ccache" ON)
-set(CCACHE_DIR "${CMAKE_CURRENT_BINARY_DIR}/ccache" CACHE STRING "Directory to keep ccached data")
+# 放在源码目录而不是 build/ 下：build 树被丢弃或缓存未命中时 ccache 仍可复用。
+set(CCACHE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ccache" CACHE STRING "Directory to keep ccached data")
 if(ENABLE_CCACHE)
     find_program(CCACHE_EXECUTABLE ccache NO_CACHE)
     if(NOT CCACHE_EXECUTABLE)

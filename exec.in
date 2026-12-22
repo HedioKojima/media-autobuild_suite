@@ -3,6 +3,8 @@ export PATH="$(cygpath -u "@MINGW_INSTALL_PREFIX@")/bin:$PATH"
 export PKG_CONFIG="pkgconf --static"
 export PKG_CONFIG_LIBDIR="$(cygpath -u "@MINGW_INSTALL_PREFIX@")/lib/pkgconfig"
 export CCACHE_DIR="@CCACHE_DIR@"
+export CCACHE_BASEDIR="@CMAKE_CURRENT_SOURCE_DIR@"
+export CCACHE_NOHASHDIR=1
 
 # MSYS2 ships /etc/config.site which points ac_aux_dir at the system automake
 # directory; autotools projects then fail with "cannot find required auxiliary

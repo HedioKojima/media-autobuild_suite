@@ -14,5 +14,3 @@ ExternalProject_Add(uchardet
             COMMAND ${EXEC} sed -i "s/stdc++/c++/g" ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/uchardet.pc
     ${EP_LOG_ARGS}
 )
-
-cleanup(uchardet)

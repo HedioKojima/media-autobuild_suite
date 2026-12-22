@@ -4,7 +4,7 @@ ExternalProject_Add(harfbuzz
     GIT_TAG main
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Dicu=disabled
         -Dglib=disabled
@@ -22,6 +22,3 @@ ExternalProject_Add(harfbuzz
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(harfbuzz)
-cleanup(harfbuzz)

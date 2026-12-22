@@ -10,9 +10,7 @@ set(EP_CMAKE_ARGS
 )
 set(EP_LOG_ARGS LOG_DOWNLOAD 1 LOG_CONFIGURE 1 LOG_BUILD 1 LOG_INSTALL 1)
 
-# curl / openssl / nghttp2 / nghttp3 / ngtcp2 / c-ares / libpsl / brotli 的包定义保留在
-# packages/ 下（未启用，未在本流水线验证）：这个构建不需要 HTTP(S) 客户端，以后要用时
-# 把需要的包（含 brotli）加进下面的列表并在 CI 中重新验证。
+# 包清单：只保留本构建实际启用的包。
 list(APPEND ep
     xz
     uchardet
@@ -72,14 +70,28 @@ string(JOIN "\n" _deps_content ${_deps_lines})
 file(WRITE "${CMAKE_BINARY_DIR}/package-deps.txt" "${_deps_content}\n")
 message(STATUS "Exported package dependencies: ${CMAKE_BINARY_DIR}/package-deps.txt")
 
-# 只有下载/清理这类手动目标需要聚合；源码更新与"按变更包定向重建"由 CI 的
-# Update sources / Build mpv 步骤完成（本地可以 git -C src_packages/<pkg> fetch --depth 1
-# && git reset --hard FETCH_HEAD，再手动删掉对应 stamp）。
-list(TRANSFORM ep APPEND "-download" OUTPUT_VARIABLE download)
-list(TRANSFORM ep APPEND "-fullclean" OUTPUT_VARIABLE fullclean)
+# 每个包的源码/构建目录与构建方式，供 scripts/package-fullclean.sh 使用。
+file(WRITE "${CMAKE_BINARY_DIR}/package-layout.txt" "")
+foreach(package IN LISTS ep)
+    get_property(_src TARGET ${package} PROPERTY _EP_SOURCE_DIR)
+    get_property(_bin TARGET ${package} PROPERTY _EP_BINARY_DIR)
+    get_property(_git TARGET ${package} PROPERTY _EP_GIT_REPOSITORY)
+    get_property(_bis TARGET ${package} PROPERTY _EP_BUILD_IN_SOURCE)
+    if(_bis)
+        set(_bis_flag 1)
+    else()
+        set(_bis_flag 0)
+    endif()
+    file(APPEND "${CMAKE_BINARY_DIR}/package-layout.txt"
+        "${package}|${_src}|${_bin}|${_git}|${_bis_flag}\n")
+endforeach()
 
+# 源码更新与"按变更包定向重建"由 CI 的脚本完成；这里只保留下载和全量清理聚合目标。
+list(TRANSFORM ep APPEND "-download" OUTPUT_VARIABLE download)
 add_custom_target(download DEPENDS ${download})
 
-add_custom_target(package-fullclean DEPENDS ${fullclean}
-    COMMENT "Remove all stamp files, reset git HEAD"
+add_custom_target(package-fullclean
+    COMMAND ${EXEC} bash ${PROJECT_SOURCE_DIR}/scripts/package-fullclean.sh ${CMAKE_BINARY_DIR}
+    COMMENT "Remove all stamp files and build dirs, reset in-source git trees"
+    VERBATIM
 )

@@ -51,5 +51,3 @@ ExternalProject_Add(shaderc
           COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/shaderc_combined.pc ${MINGW_INSTALL_PREFIX}/lib/pkgconfig/shaderc.pc
     ${EP_LOG_ARGS}
 )
-
-cleanup(shaderc)

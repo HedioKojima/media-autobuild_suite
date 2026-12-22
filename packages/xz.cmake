@@ -21,5 +21,3 @@ ExternalProject_Add(xz
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-cleanup(xz)

@@ -9,5 +9,3 @@ ExternalProject_Add(fast_float
     INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
-
-cleanup(fast_float)

@@ -9,4 +9,3 @@ ExternalProject_Add(vulkan-header
     INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
-cleanup(vulkan-header)

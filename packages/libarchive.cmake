@@ -41,5 +41,3 @@ ExternalProject_Add(libarchive
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-cleanup(libarchive)

@@ -15,5 +15,3 @@ ExternalProject_Add(zlib
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-cleanup(zlib)

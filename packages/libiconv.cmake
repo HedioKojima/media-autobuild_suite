@@ -17,5 +17,3 @@ ExternalProject_Add(libiconv
     BUILD_IN_SOURCE 1
     ${EP_LOG_ARGS}
 )
-
-cleanup(libiconv)

@@ -1,0 +1,9 @@
+/build/
+/ccache/
+/src_packages/
+/release/
+/current-fingerprints.txt
+/config-changed.txt
+/dl.log
+/logs.txt
+/logs.tar.gz

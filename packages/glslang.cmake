@@ -9,5 +9,3 @@ ExternalProject_Add(glslang
     INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
-
-cleanup(glslang)

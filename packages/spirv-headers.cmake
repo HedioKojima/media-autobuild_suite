@@ -9,5 +9,3 @@ ExternalProject_Add(spirv-headers
     INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
-
-cleanup(spirv-headers)

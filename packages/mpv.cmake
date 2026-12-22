@@ -1,6 +1,5 @@
 ExternalProject_Add(mpv
     DEPENDS
-        #curl
         ffmpeg
         lcms2
         libarchive
@@ -16,7 +15,7 @@ ExternalProject_Add(mpv
     GIT_REPOSITORY https://github.com/mpv-player/mpv.git
     SOURCE_DIR ${SOURCE_LOCATION}
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Db_ndebug=true
         -Db_lto=true
@@ -46,6 +45,3 @@ ExternalProject_Add_Step(mpv copy-binary
     COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/mpv.exe ${CMAKE_BINARY_DIR}/mpv/mpv.exe
     COMMENT "Copying mpv binaries"
 )
-
-force_meson_configure(mpv)
-cleanup(mpv)

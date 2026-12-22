@@ -9,7 +9,7 @@ ExternalProject_Add(libass
     GIT_REPOSITORY https://github.com/libass/libass.git
     SOURCE_DIR ${SOURCE_LOCATION}
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Dfontconfig=disabled
         -Ddirectwrite=enabled
@@ -24,6 +24,3 @@ ExternalProject_Add(libass
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(libass)
-cleanup(libass)

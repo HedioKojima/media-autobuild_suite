@@ -4,7 +4,7 @@ ExternalProject_Add(freetype2
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SUBMODULES ""
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
         -Dharfbuzz=disabled
         -Dtests=disabled
@@ -16,6 +16,3 @@ ExternalProject_Add(freetype2
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(freetype2)
-cleanup(freetype2)

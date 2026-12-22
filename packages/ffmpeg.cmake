@@ -4,7 +4,6 @@ ExternalProject_Add(ffmpeg
         libiconv
         dav1d
         nvcodec-headers
-        #curl
     GIT_REPOSITORY https://github.com/FFmpeg/FFmpeg.git
     SOURCE_DIR ${SOURCE_LOCATION}
     GIT_SHALLOW TRUE
@@ -50,5 +49,3 @@ ExternalProject_Add(ffmpeg
     INSTALL_COMMAND ${MAKE} install
     ${EP_LOG_ARGS}
 )
-
-cleanup(ffmpeg)

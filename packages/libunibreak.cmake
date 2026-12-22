@@ -25,5 +25,3 @@ ExternalProject_Add(libunibreak
     BUILD_IN_SOURCE 1
     ${EP_LOG_ARGS}
 )
-
-cleanup(libunibreak)

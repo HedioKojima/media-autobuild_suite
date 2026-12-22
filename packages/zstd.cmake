@@ -4,7 +4,7 @@ ExternalProject_Add(zstd
     GIT_SHALLOW TRUE
     UPDATE_COMMAND ""
     GIT_TAG dev
-    CONFIGURE_COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>/build/meson
+    CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>/build/meson
         --native-file=${MESON_NATIVE}
         -Dbin_contrib=false
         -Dbin_programs=false
@@ -19,6 +19,3 @@ ExternalProject_Add(zstd
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(zstd)
-cleanup(zstd)

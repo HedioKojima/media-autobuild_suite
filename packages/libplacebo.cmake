@@ -18,7 +18,7 @@ ExternalProject_Add(libplacebo
               COMMAND ${CMAKE_COMMAND} -E rm -rf <SOURCE_DIR>/3rdparty/fast_float
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_vulkan-header} <SOURCE_DIR>/3rdparty/Vulkan-Headers
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_fast_float} <SOURCE_DIR>/3rdparty/fast_float
-              COMMAND ${EXEC} meson setup <BINARY_DIR> <SOURCE_DIR>
+              COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
                   --native-file=${MESON_NATIVE}
                   -Ddemos=false
                   -Dopengl=disabled
@@ -31,6 +31,3 @@ ExternalProject_Add(libplacebo
     INSTALL_COMMAND ${EXEC} ninja install
     ${EP_LOG_ARGS}
 )
-
-force_meson_configure(libplacebo)
-cleanup(libplacebo)
