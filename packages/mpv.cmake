@@ -35,7 +35,10 @@ ExternalProject_Add(mpv
         -Dd3d9-hwaccel=disabled
         -Dwin32-subsystem=console
         -Dwin32-threads=enabled
-    BUILD_COMMAND ${EXEC} ninja
+    # 先删掉旧的 mpv.exe，确保包增量重建时 Ninja 一定会重新链接（外部静态库
+    # 的 mtime 变化不一定被 Meson 的 link 规则追踪）。
+    BUILD_COMMAND ${CMAKE_COMMAND} -E rm -f <BINARY_DIR>/mpv.exe
+            COMMAND ${EXEC} ninja
     INSTALL_COMMAND ""
     ${EP_LOG_ARGS}
 )
@@ -43,5 +46,6 @@ ExternalProject_Add(mpv
 ExternalProject_Add_Step(mpv copy-binary
     DEPENDEES build
     COMMAND ${CMAKE_COMMAND} -E copy <BINARY_DIR>/mpv.exe ${CMAKE_BINARY_DIR}/mpv/mpv.exe
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MINGW_INSTALL_PREFIX}/bin/lua51.dll ${CMAKE_BINARY_DIR}/mpv/lua51.dll
     COMMENT "Copying mpv binaries"
 )

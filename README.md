@@ -1,7 +1,8 @@
-# mpv for Windows x64 (MSYS2 clang64, static)
+# mpv for Windows x64 (MSYS2 clang64, static + LuaJIT DLL)
 
 自包含的 mpv 构建仓库：用 CMake ExternalProject 驱动 26 个上游包，在本机
-**MSYS2 clang64** 环境里原生编译，产出单个静态 `mpv.exe`（无 DLL 依赖）。
+**MSYS2 clang64** 环境里原生编译，除 LuaJIT 按上游 Windows 建议以动态库 `lua51.dll` 提供外，
+全部依赖静态链接进 `mpv.exe`；发布包会同时附带 `lua51.dll`（与 `mpv.exe` 放在同一目录）。
 
 结构参考 [HedioKojima/mpv-win](https://github.com/HedioKojima/mpv-win)
 （其自身修改自 [Kosm8/mpv-winbuild](https://github.com/Kosm8/mpv-winbuild/tree/rm)，
@@ -72,7 +73,7 @@ ninja -C build download
 ninja -C build mpv
 ```
 
-产物在 `build/mpv/mpv.exe`，所有自编依赖安装到 `build/prefix`。`-DGCC_ARCH=znver3` 可以按固定 CPU 优化（参考仓库默认 znver3，这里默认 `x86-64-v3` 以保证在别的机器上也能跑）。
+产物在 `build/mpv/mpv.exe`（同目录有 `lua51.dll`），所有自编依赖安装到 `build/prefix`。`-DGCC_ARCH=znver3` 可以按固定 CPU 优化（参考仓库默认 znver3，这里默认 `x86-64-v3` 以保证在别的机器上也能跑）。
 
 CI：`.github/workflows/build.yml`，push 到 `clang64` 或手动触发（workflow_dispatch）才会构建；
 手动触发可勾 `release` 发布滚动 release，勾 `fullclean` 全量重编。
@@ -105,6 +106,9 @@ libunibreak libass xxhash dav1d libarchive spirv-headers spirv-tools spirv-cross
 vulkan-header shaderc fast_float libplacebo ffmpeg mpv`。
 未启用的 curl/openssl 相关包定义已删除（需要时从 Git 历史恢复）。
 
+- LuaJIT 按官方 `src/Makefile` 的 Windows 说明使用 `BUILDMODE=dynamic`（生成 `lua51.dll`；
+  静态模式在 Windows 下无法加载运行期 C 模块），安装导入库供 mpv 链接，并把 `lua51.dll`
+  随 `mpv.exe` 一起复制/打包；其余库仍全部静态链接。
 - FFmpeg 沿用参考仓库的极简配置：只留原生解码器、`d3d11va`+`nvdec` 硬解、`libdav1d`，
   关掉 doc/programs/大部分编码器。mkv/mp4 由 mpv 自己的 demuxer 处理，不依赖 FFmpeg 的 matroska demuxer。
 - mpv 侧 `-Dgl=disabled -Ddirect3d=disabled`，libplacebo 侧 `-Dopengl=disabled -Dvulkan=disabled`：

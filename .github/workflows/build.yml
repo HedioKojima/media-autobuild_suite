@@ -205,19 +205,30 @@ jobs:
       - name: Check static linking
         run: |
           set -euo pipefail
-          echo "--- DLL imports of mpv.exe ---"
-          imports=$(llvm-objdump -p build/mpv/mpv.exe | awk '/DLL Name/ {print $3}' | sort -u)
-          echo "$imports"
-          # 白名单：只允许 Windows 自带 DLL（含 UCRT 的 api-ms-win-* 转发 DLL）。
-          # 比黑名单更严格：任何我们自己编的库、或意外带进来的第三方 DLL 都会被抓到。
-          allow='^(ADVAPI32|AVRT|bcrypt|CRYPT32|d3d11|d3dcompiler_47|DXVA2|dwmapi|dxgi|GDI32|IMM32|IPHLPAPI|KERNEL32|MF|MFPlat|MFReadWrite|ncrypt|ole32|Secur32|SHCORE|SHELL32|SHLWAPI|USER32|UxTheme|VERSION|WINMM|WLDAP32|WS2_32|api-ms-win-[a-z0-9-]+|ext-ms-[a-z0-9-]+)\.dll$'
-          bad=$(echo "$imports" | grep -Eiv "$allow" || true)
-          if [ -n "$bad" ]; then
-            echo "::error::mpv.exe 导入了非系统 DLL（说明有库被动态链接）："
-            echo "$bad"
+          # 白名单：Windows 自带 DLL（含 UCRT 转发 DLL）和 LuaJIT 动态库 lua51.dll。
+          # 除 lua51.dll 外不再允许其他第三方 DLL，避免其它自编库意外变成动态链接。
+          allow='^(ADVAPI32|AVRT|bcrypt|CRYPT32|d3d11|d3dcompiler_47|DXVA2|dwmapi|dxgi|GDI32|IMM32|IPHLPAPI|KERNEL32|lua51|MF|MFPlat|MFReadWrite|ncrypt|ole32|Secur32|SHCORE|SHELL32|SHLWAPI|USER32|UxTheme|VERSION|WINMM|WLDAP32|WS2_32|api-ms-win-[a-z0-9-]+|ext-ms-[a-z0-9-]+)\.dll$'
+          [ -f build/mpv/lua51.dll ] || { echo "::error::缺少 build/mpv/lua51.dll"; exit 1; }
+          mpv_imports=""
+          for bin in build/mpv/mpv.exe build/mpv/lua51.dll; do
+            echo "--- DLL imports of $bin ---"
+            imports=$(llvm-objdump -p "$bin" | awk '/DLL Name/ {print $3}' | sort -u)
+            echo "$imports"
+            bad=$(echo "$imports" | grep -Eiv "$allow" || true)
+            if [ -n "$bad" ]; then
+              echo "::error::$bin 导入了白名单之外的 DLL："
+              echo "$bad"
+              exit 1
+            fi
+            if [ "$bin" = build/mpv/mpv.exe ]; then
+              mpv_imports=$imports
+            fi
+          done
+          if ! printf '%s\n' "$mpv_imports" | grep -Eiq '^lua51\.dll$'; then
+            echo "::error::mpv.exe 没有导入 lua51.dll，LuaJIT 动态链接可能没有生效"
             exit 1
           fi
-          echo "OK: 只依赖系统 DLL"
+          echo "OK: 只依赖系统 DLL 与 lua51.dll（LuaJIT 动态库）"
 
       - name: Record verified source state
         run: echo "${{ steps.srcfinal.outputs.rev }}" > build/.source-rev
@@ -254,9 +265,9 @@ jobs:
           set -euo pipefail
           rm -rf release
           mkdir -p release/mpv
-          cp build/mpv/mpv.exe release/mpv/
+          cp build/mpv/mpv.exe build/mpv/lua51.dll release/mpv/
           {
-            echo "mpv-win (MSYS2 clang64, static)"
+            echo "mpv-win (MSYS2 clang64, static; LuaJIT dynamic via lua51.dll)"
             echo "workflow_run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "source_rev=${{ steps.srcfinal.outputs.rev }}"
             echo "toolchain=${{ steps.tool.outputs.cc }}"
@@ -319,6 +330,6 @@ jobs:
           $archive = Get-ChildItem -Path release -Recurse -Filter 'mpv-x64-clang64-*.7z' | Select-Object -First 1
           if (-not $archive) { throw 'No mpv archive was downloaded from the build job' }
           gh release delete mpv-win-clang64 --cleanup-tag --yes 2>$null
-          $notes = "Automated build of mpv.exe (static, MSYS2 clang64).`n`n- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n- Source revision: ${{ needs.build.outputs.rev }}"
+          $notes = "Automated build of mpv.exe (static, MSYS2 clang64; LuaJIT dynamic via lua51.dll).`n`n- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n- Source revision: ${{ needs.build.outputs.rev }}"
           $notes | Out-File -Encoding utf8 notes.md
           gh release create mpv-win-clang64 --title "mpv (clang64)" --notes-file notes.md $archive.FullName
