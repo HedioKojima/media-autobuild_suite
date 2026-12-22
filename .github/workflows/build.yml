@@ -192,7 +192,7 @@ jobs:
           # 而 mpv 的 INSTALL_COMMAND 是空的，不手动 strip 就会把符号带进发布包。
           llvm-strip --strip-all build/mpv/mpv.exe
           ls -l build/mpv/mpv.exe
-          ccache -s || true
+          bash build/exec ccache -s || true
 
       - name: Smoke test
         run: |

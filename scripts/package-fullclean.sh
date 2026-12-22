@@ -18,6 +18,11 @@ layout="$build_dir/package-layout.txt"
 [ -s "$layout" ] || { echo "package-fullclean: missing $layout" >&2; exit 1; }
 
 while IFS='|' read -r package src_dir bin_dir git_repo build_in_source; do
+    package=${package%$'\r'}
+    src_dir=${src_dir%$'\r'}
+    bin_dir=${bin_dir%$'\r'}
+    git_repo=${git_repo%$'\r'}
+    build_in_source=${build_in_source%$'\r'}
     [ -n "$package" ] || continue
     src=$(to_unix_path "$src_dir")
     bin=$(to_unix_path "$bin_dir")

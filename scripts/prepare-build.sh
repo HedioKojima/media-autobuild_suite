@@ -12,6 +12,9 @@ rev0=${REV0:-}
 declare -A current_pkgs=()
 current_global=""
 while read -r kind name hash; do
+    kind=${kind%$'\r'}
+    name=${name%$'\r'}
+    hash=${hash%$'\r'}
     [ -n "${kind:-}" ] || continue
     if [ "$kind" = "global" ]; then
         current_global=$name
@@ -47,6 +50,9 @@ if [ "$need_reset" = "true" ]; then
 else
     declare -A old_pkgs=()
     while read -r kind name hash; do
+        kind=${kind%$'\r'}
+        name=${name%$'\r'}
+        hash=${hash%$'\r'}
         [ "$kind" = "package" ] || continue
         old_pkgs[$name]=$hash
     done < "$build_dir/.package-hashes"

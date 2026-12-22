@@ -20,6 +20,7 @@ fi
 [ -s "$build_dir/package-layout.txt" ] || { echo "::error::build/package-layout.txt 缺失" >&2; exit 1; }
 declare -A active=()
 while IFS='|' read -r p _rest; do
+    p=${p%$'\r'}
     [ -n "$p" ] && active[$p]=1
 done < "$build_dir/package-layout.txt"
 
@@ -86,6 +87,8 @@ done
 [ -s "$build_dir/package-deps.txt" ] || { echo "::error::build/package-deps.txt 缺失" >&2; exit 1; }
 declare -A deps=()
 while read -r p q; do
+    p=${p%$'\r'}
+    q=${q%$'\r'}
     [ -n "${p:-}" ] || continue
     deps[$p]="${deps[$p]:-} $q"
 done < "$build_dir/package-deps.txt"
