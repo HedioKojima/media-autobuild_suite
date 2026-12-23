@@ -21,11 +21,12 @@ ninja_packages=(
     # CMake 包：CMAKE_INTERPROCEDURAL_OPTIMIZATION=ON
     xz
     uchardet
-    zlib
     xxhash
     libarchive
     spirv-cross
 )
+# zlib-ng 上游在 WITH_NATIVE_INSTRUCTIONS=OFF 时会强制关闭 IPO/LTO，
+# 保持运行期 CPU 分派的可移植性，因此不列入 LTO 验证列表。
 
 for pkg in "${ninja_packages[@]}"; do
     file="$root/packages/$pkg-prefix/src/$pkg-build/build.ninja"
@@ -60,14 +61,12 @@ else
     failed=1
 fi
 
-# libiconv 通过 configure 环境变量把 LTO 参数写入 Makefile。
-libiconv_make="$root/packages/libiconv-prefix/src/libiconv/Makefile"
-if [ -f "$libiconv_make" ] &&
-    grep -Eq '^CFLAGS = .*-flto=thin' "$libiconv_make" &&
-    grep -Eq '^LDFLAGS = .*-flto=thin' "$libiconv_make"; then
-    echo "OK   libiconv: -flto=thin in Makefile CFLAGS/LDFLAGS"
+# libiconv 通过 configure 环境变量注入 LTO，构建日志里能看到实际编译命令。
+libiconv_log="$root/packages/libiconv-prefix/src/libiconv-stamp/libiconv-build-out.log"
+if [ -f "$libiconv_log" ] && grep -q -- '-flto=thin' "$libiconv_log"; then
+    echo "OK   libiconv: -flto=thin in build commands"
 else
-    echo "FAIL libiconv: no -flto=thin in Makefile CFLAGS/LDFLAGS"
+    echo "FAIL libiconv: no -flto=thin in build log"
     failed=1
 fi
 
