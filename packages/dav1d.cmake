@@ -5,6 +5,8 @@ ExternalProject_Add(dav1d
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
+        -Db_lto=true
+        -Db_lto_mode=thin
         -Denable_tools=false
         -Denable_tests=false
         -Dxxhash_muxer=disabled

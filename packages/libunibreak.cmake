@@ -14,7 +14,7 @@ ExternalProject_Add(libunibreak
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${EXEC} make -C <SOURCE_DIR>/src -f Makefile.gcc CFG=Release
             "CC=${CC_CMD}" AR=llvm-ar
-            "CFLAGS=-W -Wall -I. ${COMMON_OPT_FLAGS_STR}"
+            "CFLAGS=-W -Wall -I. ${COMMON_OPT_FLAGS_STR} -flto=thin"
             "RELFLAGS=-DNDEBUG"
     INSTALL_COMMAND ${EXEC} mkdir -p ${MINGW_INSTALL_PREFIX}/lib ${MINGW_INSTALL_PREFIX}/lib/pkgconfig ${MINGW_INSTALL_PREFIX}/include
             COMMAND ${EXEC} cp <SOURCE_DIR>/src/ReleaseDir/libunibreak.a ${MINGW_INSTALL_PREFIX}/lib/

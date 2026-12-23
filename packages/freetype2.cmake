@@ -6,6 +6,8 @@ ExternalProject_Add(freetype2
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
+        -Db_lto=true
+        -Db_lto_mode=thin
         -Dharfbuzz=disabled
         -Dtests=disabled
         -Dpng=disabled

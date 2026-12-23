@@ -10,6 +10,7 @@ ExternalProject_Add(libarchive
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
         ${EP_CMAKE_ARGS}
+        ${EP_CMAKE_LTO_ARGS}
         -DCMAKE_INSTALL_LIBDIR=lib
         -DBUILD_SHARED_LIBS=OFF
         -DENABLE_ZLIB=ON

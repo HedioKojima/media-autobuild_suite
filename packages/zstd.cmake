@@ -6,6 +6,8 @@ ExternalProject_Add(zstd
     GIT_TAG dev
     CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>/build/meson
         --native-file=${MESON_NATIVE}
+        -Db_lto=true
+        -Db_lto_mode=thin
         -Dbin_contrib=false
         -Dbin_programs=false
         -Dbin_tests=false

@@ -6,7 +6,12 @@ ExternalProject_Add(libiconv
     URL https://www.mirrorservice.org/sites/ftp.gnu.org/gnu/libiconv/libiconv-1.19.1.tar.gz
     URL_HASH SHA256=9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab
     DOWNLOAD_DIR ${SOURCE_LOCATION}
-    CONFIGURE_COMMAND ${EXEC} ./configure
+    # autotools 包在 exec.in 里拿到公共 CFLAGS；libiconv 单独追加 ThinLTO，
+    # 并把带 LTO 的 CFLAGS/LDFLAGS 通过 configure 写进 Makefile。
+    CONFIGURE_COMMAND ${EXEC} env
+        "CFLAGS=${COMMON_OPT_FLAGS_STR} -flto=thin"
+        "LDFLAGS=-fuse-ld=lld -flto=thin"
+        ./configure
         --build=${TARGET_ARCH}
         --prefix=${MINGW_INSTALL_PREFIX}
         --disable-nls

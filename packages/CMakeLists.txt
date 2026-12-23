@@ -8,6 +8,13 @@ set(EP_CMAKE_ARGS
     -DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_FILE}
     -DCMAKE_INSTALL_PREFIX=${MINGW_INSTALL_PREFIX}
 )
+# CMake 包按需追加的 ThinLTO 参数。uchardet 的 cmake_minimum_required 只有 3.5，
+# 需要 DEFAULT_CMP0069=NEW 才能让 CMake 实际插入 IPO 标志；shaderc 内含
+# glslang/spirv-tools 且生成合并静态库，体量大，不启用。
+set(EP_CMAKE_LTO_ARGS
+    -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON
+    -DCMAKE_POLICY_DEFAULT_CMP0069=NEW
+)
 set(EP_LOG_ARGS LOG_DOWNLOAD 1 LOG_CONFIGURE 1 LOG_BUILD 1 LOG_INSTALL 1)
 
 # 包清单：只保留本构建实际启用的包。

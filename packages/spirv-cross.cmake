@@ -6,6 +6,7 @@ ExternalProject_Add(spirv-cross
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} cmake -B <BINARY_DIR> -S <SOURCE_DIR>
         ${EP_CMAKE_ARGS}
+        ${EP_CMAKE_LTO_ARGS}
         -DBUILD_SHARED_LIBS=OFF
         -DSPIRV_CROSS_SHARED=OFF
         -DSPIRV_CROSS_CLI=OFF
