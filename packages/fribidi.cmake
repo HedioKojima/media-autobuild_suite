@@ -7,7 +7,6 @@ ExternalProject_Add(fribidi
         --native-file=${MESON_NATIVE}
         -Db_lto=true
         -Db_lto_mode=thin
-        -Dcpp_args=-DFRIBIDI_LIB_STATIC
         -Ddocs=false
         -Dbin=false
         -Dtests=false

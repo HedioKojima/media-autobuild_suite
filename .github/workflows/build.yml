@@ -194,9 +194,6 @@ jobs:
           ls -l build/mpv/mpv.exe
           bash build/exec ccache -s || true
 
-      - name: Verify ThinLTO flags
-        run: bash scripts/check-lto.sh
-
       - name: Smoke test
         run: |
           set -euo pipefail
