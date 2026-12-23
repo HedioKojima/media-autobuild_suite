@@ -20,6 +20,8 @@ ExternalProject_Add(libplacebo
               COMMAND ${CMAKE_COMMAND} -E copy_directory ${src_fast_float} <SOURCE_DIR>/3rdparty/fast_float
               COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
                   --native-file=${MESON_NATIVE}
+        -Db_lto=true
+        -Db_lto_mode=thin
                   -Ddemos=false
                   -Dopengl=disabled
                   -Dvulkan=disabled

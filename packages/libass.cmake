@@ -11,6 +11,8 @@ ExternalProject_Add(libass
     UPDATE_COMMAND ""
     CONFIGURE_COMMAND ${EXEC} meson setup --reconfigure <BINARY_DIR> <SOURCE_DIR>
         --native-file=${MESON_NATIVE}
+        -Db_lto=true
+        -Db_lto_mode=thin
         -Dfontconfig=disabled
         -Ddirectwrite=enabled
         -Dasm=enabled
